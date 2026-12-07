@@ -1,0 +1,42 @@
+[
+  {
+    "question": "How many sales transactions are there?",
+    "gold_sql": "SELECT COUNT(*) FROM sales"
+  },
+  {
+    "question": "What is the total revenue across all sales, rounded to 2 decimals?",
+    "gold_sql": "SELECT ROUND(SUM(total_amount), 2) FROM sales"
+  },
+  {
+    "question": "Which product category has the highest total revenue? Show the category and its revenue.",
+    "gold_sql": "SELECT p.category, ROUND(SUM(s.total_amount), 2) FROM sales s JOIN products p ON p.product_id = s.product_id GROUP BY p.category ORDER BY SUM(s.total_amount) DESC LIMIT 1"
+  },
+  {
+    "question": "List each region with its total revenue, highest first.",
+    "gold_sql": "SELECT r.region_name, ROUND(SUM(s.total_amount), 2) FROM sales s JOIN stores st ON st.store_id = s.store_id JOIN regions r ON r.region_id = st.region_id GROUP BY r.region_name ORDER BY SUM(s.total_amount) DESC"
+  },
+  {
+    "question": "How many customers are in each segment?",
+    "gold_sql": "SELECT segment, COUNT(*) FROM customers GROUP BY segment"
+  },
+  {
+    "question": "What is the average sale amount for VIP customers versus Regular customers, rounded to 2 decimals? Show the segment and the average.",
+    "gold_sql": "SELECT c.segment, ROUND(AVG(s.total_amount), 2) FROM sales s JOIN customers c ON c.customer_id = s.customer_id GROUP BY c.segment"
+  },
+  {
+    "question": "What are the top 5 products by total units sold? Show the product name and total units.",
+    "gold_sql": "SELECT p.product_name, SUM(s.quantity) FROM sales s JOIN products p ON p.product_id = s.product_id GROUP BY p.product_id ORDER BY SUM(s.quantity) DESC, p.product_id LIMIT 5"
+  },
+  {
+    "question": "What is the monthly revenue for 2025? Show the month as YYYY-MM and the revenue rounded to 2 decimals, in month order.",
+    "gold_sql": "SELECT strftime('%Y-%m', sale_date) AS month, ROUND(SUM(total_amount), 2) FROM sales WHERE sale_date >= '2025-01-01' AND sale_date < '2026-01-01' GROUP BY month ORDER BY month"
+  },
+  {
+    "question": "Which store has the highest revenue in each region? Show the region name, the store name and the revenue rounded to 2 decimals.",
+    "gold_sql": "WITH r AS (SELECT rg.region_name, st.store_name, ROUND(SUM(s.total_amount), 2) AS rev, RANK() OVER (PARTITION BY rg.region_name ORDER BY SUM(s.total_amount) DESC) AS rk FROM sales s JOIN stores st ON st.store_id = s.store_id JOIN regions rg ON rg.region_id = st.region_id GROUP BY rg.region_name, st.store_name) SELECT region_name, store_name, rev FROM r WHERE rk = 1"
+  },
+  {
+    "question": "For each month of 2025, show the month (YYYY-MM) and the revenue growth percentage compared with the previous month, rounded to 2 decimals.",
+    "gold_sql": "WITH m AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total_amount) AS rev FROM sales WHERE sale_date >= '2025-01-01' AND sale_date < '2026-01-01' GROUP BY month) SELECT month, ROUND((rev - LAG(rev) OVER (ORDER BY month)) * 100.0 / LAG(rev) OVER (ORDER BY month), 2) FROM m ORDER BY month"
+  }
+]
